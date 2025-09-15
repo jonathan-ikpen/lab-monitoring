@@ -19,6 +19,11 @@ from watchdog.events import FileSystemEventHandler
 import os
 import sys
 
+
+# Set the server (lecturer) IP here (replace with the actual lecturer PC IP)
+# SERVER_IP = "192.168.2.1"
+SERVER_IP = "127.0.0.1"
+
 print(os.listdir())
 
 
@@ -135,10 +140,14 @@ message = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 message.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 10000)
 
 
-message.bind(("127.0.0.1", 4000))
+# message.bind(("127.0.0.1", 4000))
+message.bind(("0.0.0.0", 4000))
 
-s.sendto(str(port).encode("utf-8"), ("127.0.0.1", 7387))
-s.sendto(f"Computer {system_number}".encode("utf-8"), ("127.0.0.1", 7387))
+# publish our message/listening port so the server knows where to reply
+port = message.getsockname()[1]
+
+s.sendto(str(port).encode("utf-8"), (SERVER_IP, 7387))
+s.sendto(f"Computer {system_number}".encode("utf-8"), (SERVER_IP, 7387))
 
 
 
@@ -216,7 +225,7 @@ def func():
                 #img2 = pickle.dumps(buffer)
                 #print(len(img2))
                 for packet in encoded_data:
-                    s.sendto(packet, ("127.0.0.1", 7387))
+                    s.sendto(packet, (SERVER_IP, 7387))
 
 
     except OSError as e:
