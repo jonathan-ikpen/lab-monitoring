@@ -21,8 +21,12 @@ import sys
 
 
 # Set the server (lecturer) IP here (replace with the actual lecturer PC IP)
+# You can override these with environment variables set by the helper .bat files
 # SERVER_IP = "192.168.2.1"
-SERVER_IP = "127.0.0.1"
+SERVER_IP = os.environ.get('ITLMS_SERVER_IP', '127.0.0.1')
+
+# system_number can be set per-client (useful when running multiple clients)
+system_number = int(os.environ.get('ITLMS_SYSTEM_NUMBER', '5'))
 
 print(os.listdir())
 
@@ -34,8 +38,12 @@ def resource_path(relative_path):
     return os.path.join(base_path, relative_path)
 # Server IP: 192.168.1.38
 
-# Define the directory to monitor (the entire file system)
-directory_to_watch = "/Users"
+# Define the directory to monitor. Use the user's home directory by default so it works
+# on Windows/macOS/Linux. If you intend to monitor the entire filesystem, set this
+# to the root path (e.g. '/' on Unix, 'C:\\' on Windows) but beware of large
+# event volumes and permission errors.
+# directory_to_watch = "/Users"
+directory_to_watch = os.path.expanduser('~')
 
 system_number = 5
 

@@ -80,6 +80,108 @@ In its current form, the system showcased here operates on a local host, with bo
 pip3 install -r requirements.txt
 ```
 
+## Detailed run & setup instructions (step-by-step)
+
+Follow these steps to prepare a development environment and run the server (`main.py`) and client (`client.py`). This section includes extra troubleshooting tips for the binary wheel / NumPy / OpenCV issues encountered on some Windows setups.
+
+1) Create and activate a virtual environment (recommended)
+
+```powershell
+# From project root (Windows PowerShell)
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+2) Upgrade packaging tools
+
+```powershell
+python -m pip install --upgrade pip setuptools wheel
+```
+
+3) Install NumPy and OpenCV carefully (Windows caveat)
+
+- Some platforms may default to NumPy 2.x which breaks compatibility with prebuilt C extension wheels compiled against NumPy 1.x (you may see errors like "_ARRAY_API not found" or "module compiled using NumPy 1.x cannot be run in NumPy 2.x"). If that happens, follow this safe approach:
+
+```powershell
+# clear pip cache (optional but helpful)
+pip cache purge
+
+# uninstall any existing numpy/opencv in the venv
+python -m pip uninstall -y numpy opencv-python opencv-python-headless
+
+# Install a NumPy binary wheel compatible with opencv-python
+python -m pip install numpy==1.26.4 --only-binary=:all:
+
+# Install OpenCV wheel
+python -m pip install opencv-python==4.8.0.76 --only-binary=:all:
+```
+
+If `--only-binary=:all:` fails because wheels for your Python version are not available, omit `--only-binary` and allow pip to choose.
+
+4) Install remaining requirements
+
+```powershell
+pip install -r requirements.txt
+```
+
+5) Configure the client `SERVER_IP` and optional `directory_to_watch`
+
+- Edit `client.py` and set `SERVER_IP` to the lecturer machine IP on your LAN (example `192.168.2.1`). By default `client.py` uses `SERVER_IP = "127.0.0.1"` for local testing.
+- `client.py` will monitor the user's home directory by default. To monitor the entire filesystem, change `directory_to_watch` to `/` (Unix) or `C:\` (Windows) but be aware of permissions and large event volumes.
+
+6) Network setup (for two physical PCs connected by an Ethernet cable)
+
+- Connect the two PCs using a standard Ethernet cable. Modern NICs support Auto-MDI-X so a straight cable is fine.
+- Assign static IPs on the same subnet to the Ethernet adapters (temporary):
+
+```powershell
+# On lecturer PC (run as admin)
+New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 192.168.2.1 -PrefixLength 24
+
+# On student PC (run as admin)
+New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 192.168.2.2 -PrefixLength 24
+```
+
+7) Open firewall ports (UDP)
+
+- On the lecturer (server) machine ensure UDP inbound rules exist for port `7387` (image packets) and `4000` (messages/logs). On both machines allow UDP inbound port `4000` so the server can reply to the client. Example PowerShell commands (as admin):
+
+```powershell
+New-NetFirewallRule -DisplayName "ITLMS UDP 7387" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 7387
+New-NetFirewallRule -DisplayName "ITLMS UDP 4000" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 4000
+```
+
+8) Start the server and client
+
+- On the lecturer PC (server):
+```powershell
+.\.venv\Scripts\Activate.ps1
+python main.py
+```
+
+- On the student PC (client):
+```powershell
+.\.venv\Scripts\Activate.ps1
+python client.py
+```
+
+9) Verify
+
+- The server console (`main.py`) should print new connections and the client name.
+- If you don't see connections:
+	- Ensure `SERVER_IP` in `client.py` points to the server IP.
+	- Check `Test-NetConnection -ComputerName <client-ip> -Port 4000 -Udp` or use Wireshark to inspect incoming UDP packets on server port 7387.
+
+10) Security notes
+
+- This project transmits screenshots and file activity over UDP unencrypted. Run tests only on an isolated and trusted LAN. Do not expose these ports on public networks.
+
+Troubleshooting tips
+- If you see NumPy/OpenCV errors during import ("_ARRAY_API not found" or similar) it's an ABI mismatch — follow step 3 to reinstall binary wheels.
+- If file-system events are missing, ensure `directory_to_watch` points to a path the process has permission to access.
+- If the server shows the client but frames don't appear, check that the client receives the "Share" command (server sends it to the client's messageIP) — the client console prints "Sharing" when it begins sending frames.
+
+
 ## Change the IP in `main.py` `client.py`
 ## Run `main.py` in the lecturer's computer
 ## Run `client.py` in the student's computer
